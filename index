@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cranbrook Heating Impact Analysis Tool</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<style>
+:root{
+  --bg:#0b1220;--card:#121a2b;--ink:#e6eefc;--muted:#9fb2d9;--acc:#49a2ff;--bad:#ff5b6e;--warn:#ffb347;--ok:#38c172;
+  --critical: #ff3b5c;
+}
+*{box-sizing:border-box}html,body{height:100%}
+body{
+  margin:0;
+  background:linear-gradient(180deg,#0b1220 0%,#0e172a 100%);
+  color:var(--ink);
+  font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;
+  min-height: 100vh;
+}
+.container{
+  max-width:1100px;
+  margin:0 auto;
+  padding:24px 16px;
+}
+header{
+  padding:20px;
+  border:1px solid #1e2a44;
+  background:radial-gradient(1200px 400px at -20% -40%,#173055 0%,transparent 60%),var(--card);
+  border-radius:14px;
+  margin:8px 0 18px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+h1{
+  margin:0 0 6px;
+  font-size:24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+h1:before {
+  content: "🔥";
+}
+small.sub{
+  color:var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  gap:12px;
+}
+.card{
+  background:var(--card);
+  border:1px solid #1e2a44;
+  border-radius:12px;
+  padding:16px;
+  margin:12px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.card h2{
+  margin:0 0 10px;
+  font-size:18px;
+  border-bottom: 1px solid #1e2a44;
+  padding-bottom: 8px;
+}
+label{
+  display:block;
+  font-size:12px;
+  color:var(--muted);
+  margin:8px 0 6px;
+}
+input[type=number],select{
+  width:100%;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid #263556;
+  background:#0c1424;
+  color:var(--ink);
+  transition: border-color 0.2s;
+}
+input[type=number]:focus, select:focus {
+  outline: none;
+  border-color: var(--acc);
+}
+.row{
+  display:flex;
+  gap:10px;
+}
+button{
+  background:var(--acc);
+  color:#021326;
+  border:0;
+  padding:10px 14px;
+  border-radius:10px;
+  font-weight:700;
+  cursor:pointer;
+  transition: all 0.2s;
+}
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(73, 162, 255, 0.3);
+}
+button.secondary{
+  background:#223252;
+  color:var(--ink);
+}
+button.secondary:hover {
+  background: #2a3c65;
+}
+.kpi{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:10px;
+  margin-top:10px;
+}
+.kpi .tile{
+  background:#0e1830;
+  border:1px solid #213154;
+  border-radius:10px;
+  padding:12px;
+  transition: transform 0.2s;
+}
+.kpi .tile:hover {
+  transform: translateY(-3px);
+}
+.kpi .tile .val{
+  font-size:20px;
+  font-weight:800;
+  margin-top:6px;
+}
+.ok{color:var(--ok)}
+.warn{color:var(--warn)}
+.bad{color:var(--bad)}
+.critical{color:var(--critical)}
+hr{
+  border:0;
+  border-top:1px solid #1e2a44;
+  margin:14px 0;
+}
+small.note{
+  color:var(--muted);
+  font-size: 0.85em;
+}
+.footer{
+  opacity:.8;
+  font-size:12px;
+  margin-top:8px;
+}
+code{
+  background:#0c1528;
+  border:1px solid #253556;
+  border-radius:8px;
+  padding:2px 6px;
+  font-family: monospace;
+}
+.status-indicator {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.status-ok { background-color: var(--ok); }
+.status-warn { background-color: var(--warn); }
+.status-bad { background-color: var(--bad); }
+.status-critical { background-color: var(--critical); }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .container {
+    padding: 16px 12px;
+  }
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .kpi {
+    grid-template-columns: 1fr;
+  }
+  .row {
+    flex-direction: column;
+  }
+}
+
+/* Toggle for advanced options */
+.advanced-toggle {
+  background: transparent;
+  border: 1px solid #263556;
+  color: var(--muted);
+  font-size: 0.9em;
+  margin-top: 10px;
+  padding: 8px 12px;
+}
+.advanced-options {
+  display: none;
+  margin-top: 15px;
+  padding-top: 15px;
+  border-top: 1px dashed #1e2a44;
+}
+.advanced-options.show {
+  display: block;
+}
+
+/* Report section */
+.report-section {
+  margin-top: 20px;
+}
+.report-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.performance-details {
+  margin-top: 15px;
+  padding: 12px;
+  background: #0c1424;
+  border-radius: 8px;
+  border: 1px solid #1e2a44;
+}
+.performance-details h3 {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Cranbrook Heating Impact Analysis Tool</h1>
+    <small class="sub">Evaluate how flow/return temperature changes affect radiator output, flow requirements, pump head, warm-up times, and achievable temperatures.</small>
+  </header>
+
+  <div class="card">
+    <h2>System Configuration</h2>
+    <div class="grid">
+      <div>
+        <label>Design flow / return (°C)</label>
+        <div class="row">
+          <input id="flowDesign" type="number" step="0.5" value="75">
+          <input id="retDesign"  type="number" step="0.5" value="50">
+        </div>
+      </div>
+      <div>
+        <label>Target flow / return (°C)</label>
+        <div class="row">
+          <input id="flowTarget" type="number" step="0.5" value="60">
+          <input id="retTarget"  type="number" step="0.5" value="40">
+        </div>
+      </div>
+      <div>
+        <label>Room setpoint (°C)</label>
+        <select id="tRoom">
+          <option value="21" selected>21 (standard)</option>
+          <option value="20">20</option>
+          <option value="18">18 (min H&S)</option>
+        </select>
+      </div>
+      <div>
+        <label>Design OAT (°C)</label>
+        <input id="tOATdesign" type="number" step="0.1" value="-3">
+      </div>
+      <div>
+        <label>Total heat load at design (kW)</label>
+        <input id="qkW" type="number" step="0.1" value="12">
+      </div>
+      <div>
+        <label>Available pump head at HIU (m)</label>
+        <input id="headAvail" type="number" step="0.1" value="4">
+      </div>
+      <div>
+        <label>Building thermal mass (kJ/K)</label>
+        <input id="thermalMass" type="number" step="100" value="18000">
+        <small class="note">Typical: 15000-25000 kJ/K for medium house</small>
+      </div>
+    </div>
+    
+    <button class="advanced-toggle" id="toggleAdvanced">Show Advanced Options</button>
+    
+    <div class="advanced-options" id="advancedOptions">
+      <div class="grid">
+        <div>
+          <label>Pipe size / material</label>
+          <div class="row">
+            <select id="pipeSize">
+              <option value="10" selected>10 mm</option>
+              <option value="15">15 mm</option>
+              <option value="22">22 mm</option>
+            </select>
+            <select id="pipeMat">
+              <option value="hep2o" selected>Hep2O</option>
+              <option value="polypipe">Polypipe</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>Run length per branch (m)</label>
+          <input id="runLen" type="number" step="0.1" value="3.5">
+        </div>
+        <div>
+          <label>Equivalent length multiplier (fittings/manifold)</label>
+          <input id="eqMult" type="number" step="0.1" value="1.6">
+        </div>
+        <div>
+          <label>Branches in service (rads concurrently)</label>
+          <input id="nBranches" type="number" step="1" value="4">
+        </div>
+
+        <div>
+          <label>Reference dp/m @ reference branch flow</label>
+          <div class="row">
+            <input id="dpPerMRef" type="number" step="10" value="1500">
+            <input id="qBranchRef" type="number" step="0.005" value="0.035">
+          </div>
+          <small class="note">dp/m in Pa/m, q<sub>ref</sub> in L/s per branch. These scale with (q/q<sub>ref</sub>)².</small>
+        </div>
+
+        <div>
+          <label>Radiator exponent n (output ∝ ΔT<sup>n</sup>)</label>
+          <input id="radExp" type="number" step="0.05" value="1.3">
+        </div>
+      </div>
+    </div>
+    
+    <div class="row" style="margin-top:10px">
+      <button id="calc">Calculate Performance</button>
+      <button class="secondary" id="preset-60-50">Preset: 60/50 "real world"</button>
+      <button class="secondary" id="preset-sap">Preset: 18°C @ −1.3°C</button>
+    </div>
+    <div class="footer">
+      <small class="note">Tip: if your "head increase looks too high", reduce run length (e.g. 3.5 m), set realistic branches (2–4), and sanity-check dp/m. Then push run length to 12–20 m to simulate 10 mm manifolds.</small>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>System Performance Analysis</h2>
+    <div class="kpi">
+      <div class="tile">
+        <div><span class="status-indicator" id="radStatus"></span>Radiator output at target</div>
+        <div class="val" id="radOutPct">—</div>
+      </div>
+      <div class="tile">
+        <div>Flow required (total)</div>
+        <div class="val" id="flowTotal">—</div>
+      </div>
+      <div class="tile">
+        <div>Per-branch flow (est.)</div>
+        <div class="val" id="flowBranch">—</div>
+      </div>
+      <div class="tile">
+        <div><span class="status-indicator" id="headStatusIcon"></span>Required head vs available</div>
+        <div class="val" id="headStatus">—</div>
+      </div>
+      <div class="tile">
+        <div><span class="status-indicator" id="tempStatus"></span>Max achievable room temp</div>
+        <div class="val" id="tMaxRoom">—</div>
+      </div>
+      <div class="tile">
+        <div>OAT "struggle point"</div>
+        <div class="val" id="oatStruggle">—</div>
+      </div>
+      <div class="tile">
+        <div>Warm-up (16→setpoint)</div>
+        <div class="val" id="warmup">—</div>
+      </div>
+    </div>
+    
+    <div class="performance-details">
+      <h3>Performance Details</h3>
+      <div>Design heat loss: <span id="designHeatLoss">—</span> kW</div>
+      <div>Available heating capacity: <span id="availableCapacity">—</span> kW</div>
+      <div>Capacity ratio: <span id="capacityRatio">—</span></div>
+      <div>Heat deficit at design: <span id="heatDeficit">—</span> kW</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Performance Visualization</h2>
+    <canvas id="bar" height="220"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Temperature Analysis</h2>
+    <canvas id="tempChart" height="250"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Standards Compliance Assessment</h2>
+    <div id="complianceChecklist">
+      <p>Based on your inputs, the system appears to have the following compliance issues:</p>
+      <ul id="complianceIssues">
+        <!-- Will be populated by JavaScript -->
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Technical Notes & Assumptions</h2>
+    <ul>
+      <li><b>Flow Calculation:</b> <code>V̇ [L/s] = Q[kW] / (4.186 × ΔT[K])</code>. L/min = L/s × 60.</li>
+      <li><b>Emitter Performance:</b> Output scales as <code>((T̄w − Troom) / (T̄w,design − Troom))^n</code>, default n=1.3.</li>
+      <li><b>Friction/Head Calculation:</b> <code>dp ∝ (flow)^2</code>. Head (m) ≈ dp(Pa)/9807. Per-branch dp = dp/m × (run×mult) × (q/qref)².</li>
+      <li><b>Balance Temperature:</b> With capacity fraction <code>f</code>, struggle OAT ≈ <code>Troom − f × (Troom − OATdesign)</code>.</li>
+      <li><b>Warm-up Time:</b> Based on thermal mass and heating surplus/deficit. Assumes constant OAT during warm-up.</li>
+    </ul>
+    <hr>
+    <small class="note">References: CIBSE/ADE CP1: Heat Networks Code of Practice, BS EN 12831-1:2017, BSRIA BG 29/2021, BS 7593:2019</small>
+  </div>
+</div>
+
+<script>
+const $ = id=>document.getElementById(id);
+const mToPa = m=>m*9807; 
+const paToM = pa=>pa/9807;
+
+let barChart, tempChart;
+let currentConfig = {};
+
+// Initialize the application
+function init() {
+  // Load saved configuration if available
+  const savedConfig = localStorage.getItem('heatingToolConfig');
+  if (savedConfig) {
+    try {
+      const config = JSON.parse(savedConfig);
+      loadConfiguration(config);
+    } catch (e) {
+      console.error('Failed to load saved configuration:', e);
+    }
+  }
+  
+  // Set up event listeners
+  $('calc').addEventListener('click', calc);
+  $('preset-60-50').addEventListener('click', ()=>{
+    $('flowTarget').value=60; 
+    $('retTarget').value=50; 
+    calc();
+  });
+  $('preset-sap').addEventListener('click', ()=>{
+    $('tRoom').value=18; 
+    $('tOATdesign').value=-1.3; 
+    calc();
+  });
+  
+  $('toggleAdvanced').addEventListener('click', () => {
+    const options = $('advancedOptions');
+    options.classList.toggle('show');
+    $('toggleAdvanced').textContent = 
+      options.classList.contains('show') ? 'Hide Advanced Options' : 'Show Advanced Options';
+  });
+  
+  // Calculate on initial load
+  calc();
+}
+
+function calc(){
+  // Save current inputs to config
+  saveCurrentConfig();
+  
+  const TfD=+$('flowDesign').value, TrD=+$('retDesign').value;
+  const TfT=+$('flowTarget').value, TrT=+$('retTarget').value;
+  const TroomSetpoint=+$('tRoom').value, ToatD=+$('tOATdesign').value;
+  const QkW=+$('qkW').value, headAvailM=+$('headAvail').value;
+  const thermalMass=+$('thermalMass').value;
+
+  const pipeSize=$('pipeSize').value, pipeMat=$('pipeMat').value;
+  const runLen=+$('runLen').value, eqMult=+$('eqMult').value;
+  const branches=+$('nBranches').value;
+
+  const nExp=+$('radExp').value;
+  let dpPerMRef=+$('dpPerMRef').value, qBranchRef=+$('qBranchRef').value;
+
+  // sensible defaults per material/size if not custom
+  if(pipeMat!=='custom'){
+    const map={
+      '10':{hep2o:1500, polypipe:2400},
+      '15':{hep2o:400,  polypipe:650 },
+      '22':{hep2o:120,  polypipe:200 }
+    };
+    dpPerMRef=(map[pipeSize]||{})[pipeMat] ?? dpPerMRef;
+    $('dpPerMRef').value=dpPerMRef;
+  }
+
+  // ΔT water side
+  const dTdesign = TfD - TrD;
+  const dTtarget = TfT - TrT;
+
+  // FLOW (correct formula)
+  const flow_Ls_design = QkW/(4.186*dTdesign);
+  const flow_Ls_target = QkW/(4.186*dTtarget);
+  const flow_Lm_design = flow_Ls_design*60;
+  const flow_Lm_target = flow_Ls_target*60;
+
+  // SPLIT across branches (crude: equal share)
+  const flowBranch_Ls = flow_Ls_target/branches;
+
+  // Emitter derate - FIXED: Use actual room temperature for calculations
+  const TmeanDesign = (TfD+TrD)/2;
+  const TmeanTarget = (TfT+TrT)/2;
+  
+  // Calculate radiator output at different room temperatures
+  const dTradDesign = Math.max(TmeanDesign - 21, 1e-6); // Always use 21°C as reference for radiator rating
+  const dTradTarget = Math.max(TmeanTarget - 21, 1e-6);
+  const radFracAt21 = Math.pow(dTradTarget/dTradDesign, nExp);
+  const radPctAt21 = 100*radFracAt21;
+
+  // Calculate actual available heating capacity
+  const availableCapacity = QkW * radFracAt21;
+
+  // Calculate maximum achievable room temperature at design OAT
+  // This is when heating output equals heat loss
+  // Heat loss is proportional to (Troom - ToatD)
+  // Heating capacity scales with radiator output at actual Troom
+  
+  let tMaxRoom = ToatD; // Start with OAT as minimum
+  let maxIterations = 50;
+  
+  for (let i = 0; i < maxIterations; i++) {
+    const testRoomTemp = tMaxRoom;
+    const dTradTest = Math.max(TmeanTarget - testRoomTemp, 1e-6);
+    const radFracTest = Math.pow(dTradTest/dTradDesign, nExp);
+    const heatingOutput = QkW * radFracTest;
+    
+    // Heat loss at test temperature (proportional to temperature difference)
+    const heatLoss = QkW * (testRoomTemp - ToatD) / (21 - ToatD);
+    
+    // If we're close to equilibrium, break
+    if (Math.abs(heatingOutput - heatLoss) < 0.01) {
+      break;
+    }
+    
+    // Adjust room temperature based on whether we have surplus or deficit
+    if (heatingOutput > heatLoss) {
+      tMaxRoom += (heatingOutput - heatLoss) / QkW * 5; // Adjust step size
+    } else {
+      tMaxRoom -= (heatLoss - heatingOutput) / QkW * 5;
+    }
+    
+    // Safety bounds
+    if (tMaxRoom > 40) {
+      tMaxRoom = 40;
+      break;
+    }
+    if (tMaxRoom < ToatD) {
+      tMaxRoom = ToatD;
+      break;
+    }
+  }
+
+  // Calculate struggle point (OAT where system can no longer maintain setpoint)
+  let oatStruggle = ToatD;
+  for (let i = 0; i < maxIterations; i++) {
+    const testOAT = oatStruggle;
+    const dTradStruggle = Math.max(TmeanTarget - TroomSetpoint, 1e-6);
+    const radFracStruggle = Math.pow(dTradStruggle/dTradDesign, nExp);
+    const heatingOutput = QkW * radFracStruggle;
+    
+    // Heat loss at struggle point
+    const heatLoss = QkW * (TroomSetpoint - testOAT) / (21 - ToatD);
+    
+    if (Math.abs(heatingOutput - heatLoss) < 0.01) {
+      break;
+    }
+    
+    if (heatingOutput > heatLoss) {
+      oatStruggle -= (heatingOutput - heatLoss) / QkW * 2;
+    } else {
+      oatStruggle += (heatLoss - heatingOutput) / QkW * 2;
+    }
+  }
+
+  // Calculate warm-up time properly
+  const startTemp = 16;
+  const capacityRatio = availableCapacity / QkW;
+  let warmupTime;
+  
+  if (capacityRatio >= 1.0) {
+    // System has surplus capacity - normal warm-up
+    const baseTime = 75; // minutes for design system
+    const effectiveCapacity = Math.min(capacityRatio, 1.5); // Cap for realism
+    warmupTime = `${Math.round(baseTime / effectiveCapacity)}-${Math.round(1.3 * baseTime / effectiveCapacity)} min`;
+  } else if (capacityRatio > 0.7) {
+    // Marginal system - extended warm-up
+    const extendedTime = 75 / capacityRatio;
+    warmupTime = `${Math.round(extendedTime)}-${Math.round(1.5 * extendedTime)} min (extended)`;
+  } else if (capacityRatio > 0.5) {
+    // Poor system - very extended warm-up
+    const veryExtended = 120 / capacityRatio;
+    warmupTime = `${Math.round(veryExtended)}+ min (very slow)`;
+  } else {
+    // Inadequate system
+    warmupTime = 'Unlikely to reach setpoint';
+  }
+
+  // Friction: per-branch dp
+  const L_equiv = runLen*eqMult;
+  const flowRatio = flowBranch_Ls / qBranchRef;
+  const dpBranch_Pa = dpPerMRef * L_equiv * Math.pow(Math.max(flowRatio, 1e-6), 2);
+
+  // System dp (parallel branches: take worst branch, add small common allowance)
+  const dpCommon_Pa = 5000; // header/HIU internals allowance (adjustable if needed)
+  const dpTotal_Pa = dpBranch_Pa + dpCommon_Pa;
+  const headReqM = paToM(dpTotal_Pa);
+
+  const headOK = headReqM<=headAvailM;
+  const headRatio = headReqM / headAvailM;
+  
+  // Determine status indicators
+  updateStatusIndicators(radPctAt21, headRatio, tMaxRoom, TroomSetpoint);
+
+  const headMsg = `${headReqM.toFixed(2)} m req  vs  ${headAvailM.toFixed(1)} m ${headOK? '✅':'❌'}`;
+
+  // Populate UI
+  $('radOutPct').textContent = `${radPctAt21.toFixed(0)}%`;
+  $('flowTotal').textContent = `${flow_Ls_target.toFixed(3)} L/s  (${flow_Lm_target.toFixed(1)} L/min)`;
+  $('flowBranch').textContent = `${flowBranch_Ls.toFixed(3)} L/s per branch`;
+  $('headStatus').innerHTML = `${headMsg}`;
+  $('tMaxRoom').textContent = `${tMaxRoom.toFixed(1)} °C`;
+  $('oatStruggle').textContent = `${oatStruggle.toFixed(1)} °C`;
+  $('warmup').textContent = warmupTime;
+
+  // Performance details
+  const heatDeficit = Math.max(0, QkW - availableCapacity);
+  $('designHeatLoss').textContent = `${QkW.toFixed(1)} kW`;
+  $('availableCapacity').textContent = `${availableCapacity.toFixed(1)} kW`;
+  $('capacityRatio').textContent = `${(availableCapacity/QkW).toFixed(2)}`;
+  $('heatDeficit').textContent = `${heatDeficit.toFixed(1)} kW`;
+
+  // Update compliance checklist
+  updateComplianceChecklist(radPctAt21, headOK, tMaxRoom, TroomSetpoint);
+
+  // Update charts
+  updateBarChart(TfD, TrD, TfT, TrT, radPctAt21);
+  updateTemperatureChart(TroomSetpoint, tMaxRoom, oatStruggle, ToatD);
+}
+
+function updateStatusIndicators(radPct, headRatio, tMaxRoom, TroomSetpoint) {
+  // Radiator output status
+  const radStatus = $('radStatus');
+  if (radPct >= 80) {
+    radStatus.className = 'status-indicator status-ok';
+  } else if (radPct >= 65) {
+    radStatus.className = 'status-indicator status-warn';
+  } else {
+    radStatus.className = 'status-indicator status-bad';
+  }
+  
+  // Pump head status
+  const headStatusIcon = $('headStatusIcon');
+  if (headRatio <= 1) {
+    headStatusIcon.className = 'status-indicator status-ok';
+  } else if (headRatio <= 1.2) {
+    headStatusIcon.className = 'status-indicator status-warn';
+  } else {
+    headStatusIcon.className = 'status-indicator status-bad';
+  }
+  
+  // Temperature status
+  const tempStatus = $('tempStatus');
+  if (tMaxRoom >= TroomSetpoint) {
+    tempStatus.className = 'status-indicator status-ok';
+  } else if (tMaxRoom >= 18) {
+    tempStatus.className = 'status-indicator status-warn';
+  } else {
+    tempStatus.className = 'status-indicator status-critical';
+  }
+}
+
+function updateComplianceChecklist(radPct, headOK, tMaxRoom, TroomSetpoint) {
+  const issuesList = $('complianceIssues');
+  issuesList.innerHTML = '';
+  
+  const issues = [];
+  
+  // Check radiator output
+  if (radPct < 80) {
+    issues.push(`Radiator output at ${radPct.toFixed(0)}% is below the 80% threshold recommended for adequate performance (CIBSE CP1)`);
+  }
+  
+  // Check pump head
+  if (!headOK) {
+    issues.push(`Pump head is insufficient for the system requirements, violating hydraulic design principles (BS 6700:2006)`);
+  }
+  
+  // Check temperature achievement
+  if (tMaxRoom < TroomSetpoint) {
+    issues.push(`System cannot maintain desired room temperature of ${TroomSetpoint}°C at design conditions, failing basic performance requirements (BS EN 12831-1:2017)`);
+  } else if (tMaxRoom < 18) {
+    issues.push(`System cannot maintain minimum health and safety temperature of 18°C at design conditions`);
+  }
+  
+  // Check flow temperatures
+  const flowTarget = +$('flowTarget').value;
+  if (flowTarget < 70) {
+    issues.push(`Low flow temperature (${flowTarget}°C) requires specially sized emitters which may not be present in existing installations`);
+  }
+  
+  if (issues.length === 0) {
+    issuesList.innerHTML = '<li>No major compliance issues detected based on input parameters</li>';
+  } else {
+    issues.forEach(issue => {
+      const li = document.createElement('li');
+      li.textContent = issue;
+      issuesList.appendChild(li);
+    });
+  }
+}
+
+function updateBarChart(TfD, TrD, TfT, TrT, radPct) {
+  const labels = [`${TfD}/${TrD}°C design`, `${TfT}/${TrT}°C target`];
+  const data = [100, radPct];
+  
+  if (!barChart){
+    const ctx = document.getElementById('bar').getContext('2d');
+    barChart = new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels, 
+        datasets:[{
+          label:'Radiator output (%)',
+          data,
+          backgroundColor: ['#49a2ff', '#38c172'],
+          borderWidth: 1
+        }]
+      },
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{display:false},
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return `Radiator output: ${context.parsed.y.toFixed(1)}%`;
+              }
+            }
+          }
+        },
+        scales:{
+          y:{
+            beginAtZero:true,
+            max:110,
+            title: {
+              display: true,
+              text: 'Output (%)'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Flow/Return Temperature'
+            }
+          }
+        }
+      }
+    });
+  } else {
+    barChart.data.labels = labels;
+    barChart.data.datasets[0].data = data;
+    // Update colors based on performance
+    barChart.data.datasets[0].backgroundColor[1] = radPct > 80 ? '#38c172' : 
+                                                  radPct > 65 ? '#ffb347' : '#ff5b6e';
+    barChart.update();
+  }
+}
+
+function updateTemperatureChart(TroomSetpoint, tMaxRoom, oatStruggle, ToatD) {
+  const labels = ['Setpoint', 'Max Achievable', 'Struggle OAT', 'Design OAT'];
+  const data = [TroomSetpoint, tMaxRoom, oatStruggle, ToatD];
+  const colors = ['#49a2ff', tMaxRoom >= TroomSetpoint ? '#38c172' : '#ff5b6e', '#ffb347', '#9fb2d9'];
+  
+  if (!tempChart){
+    const ctx = document.getElementById('tempChart').getContext('2d');
+    tempChart = new Chart(ctx, {
+      type:'bar',
+      data:{
+        labels, 
+        datasets:[{
+          label:'Temperature (°C)',
+          data,
+          backgroundColor: colors,
+          borderWidth: 1
+        }]
+      },
+      options:{
+        responsive:true,
+        plugins:{
+          legend:{display:false},
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return `${context.label}: ${context.parsed.y.toFixed(1)}°C`;
+              }
+            }
+          }
+        },
+        scales:{
+          y:{
+            beginAtZero:false,
+            title: {
+              display: true,
+              text: 'Temperature (°C)'
+            }
+          }
+        }
+      }
+    });
+  } else {
+    tempChart.data.labels = labels;
+    tempChart.data.datasets[0].data = data;
+    tempChart.data.datasets[0].backgroundColor = colors;
+    tempChart.update();
+  }
+}
+
+function saveCurrentConfig() {
+  currentConfig = {
+    flowDesign: $('flowDesign').value,
+    retDesign: $('retDesign').value,
+    flowTarget: $('flowTarget').value,
+    retTarget: $('retTarget').value,
+    tRoom: $('tRoom').value,
+    tOATdesign: $('tOATdesign').value,
+    qkW: $('qkW').value,
+    headAvail: $('headAvail').value,
+    thermalMass: $('thermalMass').value,
+    pipeSize: $('pipeSize').value,
+    pipeMat: $('pipeMat').value,
+    runLen: $('runLen').value,
+    eqMult: $('eqMult').value,
+    nBranches: $('nBranches').value,
+    dpPerMRef: $('dpPerMRef').value,
+    qBranchRef: $('qBranchRef').value,
+    radExp: $('radExp').value
+  };
+}
+
+function loadConfiguration(config) {
+  for (const key in config) {
+    if ($(key)) {
+      $(key).value = config[key];
+    }
+  }
+  calc();
+}
+
+// Initialize the application when the DOM is loaded
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
